@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(CalculatorApp());
+  runApp(const IOSCalculator());
 }
 
-class CalculatorApp extends StatelessWidget {
+class IOSCalculator extends StatelessWidget {
+  const IOSCalculator({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
       home: CalculatorScreen(),
     );
@@ -15,70 +17,102 @@ class CalculatorApp extends StatelessWidget {
 }
 
 class CalculatorScreen extends StatefulWidget {
+  const CalculatorScreen({super.key});
+
   @override
-  _CalculatorScreenState createState() => _CalculatorScreenState();
+  State<CalculatorScreen> createState() => _CalculatorScreenState();
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
   String output = "0";
-  String input = "";
-  double num1 = 0;
-  double num2 = 0;
-  String operand = "";
+  String num1 = "";
+  String num2 = "";
+  String op = "";
+  bool isSecond = false;
 
-  buttonPressed(String text) {
+  void buttonPressed(String value) {
     setState(() {
-      if (text == "C") {
-        input = "";
+      if (value == "AC") {
         output = "0";
-        num1 = 0;
-        num2 = 0;
-        operand = "";
-      } else if (text == "+" || text == "-" || text == "×" || text == "÷") {
-        num1 = double.tryParse(output) ?? 0;
-        operand = text;
-        input = "";
-      } else if (text == "=") {
-        num2 = double.tryParse(output) ?? 0;
+        num1 = "";
+        num2 = "";
+        op = "";
+        isSecond = false;
+      } else if (value == "+/-") {
+        output = (double.parse(output) * -1).toString();
+      } else if (value == "%") {
+        output = (double.parse(output) / 100).toString();
+      } else if (["÷", "×", "-", "+"].contains(value)) {
+        num1 = output;
+        op = value;
+        isSecond = true;
+      } else if (value == "=") {
+        num2 = output;
 
-        switch (operand) {
-          case "+":
-            output = (num1 + num2).toString();
-            break;
-          case "-":
-            output = (num1 - num2).toString();
-            break;
-          case "×":
-            output = (num1 * num2).toString();
-            break;
-          case "÷":
-            output = num2 == 0 ? "Error" : (num1 / num2).toString();
-            break;
-        }
+        double n1 = double.parse(num1);
+        double n2 = double.parse(num2);
+        double res = 0;
 
-        operand = "";
-        input = "";
+        if (op == "+") res = n1 + n2;
+        if (op == "-") res = n1 - n2;
+        if (op == "×") res = n1 * n2;
+        if (op == "÷") res = n1 / n2;
+
+        output = res.toString();
+        isSecond = false;
       } else {
-        input += text;
-        output = input;
+        if (isSecond) {
+          output = value;
+          isSecond = false;
+        } else {
+          output = output == "0" ? value : output + value;
+        }
       }
     });
   }
 
-  Widget buildButton(String text) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            padding: EdgeInsets.all(25),
-            backgroundColor: Colors.grey[300],
-            foregroundColor: Colors.black,
-          ),
-          onPressed: () => buttonPressed(text),
+  Widget circleButton(
+    String text, {
+    Color bg = const Color(0xFF333333),
+    Color textColor = Colors.white,
+    double size = 80,
+  }) {
+    return InkWell(
+      onTap: () => buttonPressed(text),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: bg,
+          shape: BoxShape.circle,
+        ),
+        child: Center(
           child: Text(
             text,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 32, color: textColor, fontWeight: FontWeight.w400),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget wideButton(String text) {
+    return InkWell(
+      onTap: () => buttonPressed("0"),
+      child: Container(
+        height: 80,
+        decoration: BoxDecoration(
+          color: const Color(0xFF333333),
+          borderRadius: BorderRadius.circular(40),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.only(left: 35),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              "0",
+              style: TextStyle(color: Colors.white, fontSize: 32),
+            ),
           ),
         ),
       ),
@@ -88,54 +122,90 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          Expanded(
-            child: Container(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            // Output
+            Container(
               alignment: Alignment.bottomRight,
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.only(right: 20, bottom: 30),
               child: Text(
                 output,
-                style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: Colors.white, fontSize: 80),
               ),
             ),
-          ),
 
-          // Buttons
-          Row(
-            children: [
-              buildButton("7"),
-              buildButton("8"),
-              buildButton("9"),
-              buildButton("÷"),
-            ],
-          ),
-          Row(
-            children: [
-              buildButton("4"),
-              buildButton("5"),
-              buildButton("6"),
-              buildButton("×"),
-            ],
-          ),
-          Row(
-            children: [
-              buildButton("1"),
-              buildButton("2"),
-              buildButton("3"),
-              buildButton("-"),
-            ],
-          ),
-          Row(
-            children: [
-              buildButton("0"),
-              buildButton("C"),
-              buildButton("="),
-              buildButton("+"),
-            ],
-          ),
-        ],
+            // Row 1
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                circleButton("AC", bg: Colors.grey, textColor: Colors.black),
+                circleButton("+/-", bg: Colors.grey, textColor: Colors.black),
+                circleButton("%", bg: Colors.grey, textColor: Colors.black),
+                circleButton("÷", bg: const Color(0xFFFF9F0A)),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Row 2
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                circleButton("7"),
+                circleButton("8"),
+                circleButton("9"),
+                circleButton("×", bg: const Color(0xFFFF9F0A)),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Row 3
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                circleButton("4"),
+                circleButton("5"),
+                circleButton("6"),
+                circleButton("-", bg: const Color(0xFFFF9F0A)),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Row 4
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                circleButton("1"),
+                circleButton("2"),
+                circleButton("3"),
+                circleButton("+", bg: const Color(0xFFFF9F0A)),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Row 5
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 20),
+                    child: wideButton("0"),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                circleButton(","),
+                const SizedBox(width: 20),
+                circleButton("=", bg: const Color(0xFFFF9F0A)),
+                const SizedBox(width: 20),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
